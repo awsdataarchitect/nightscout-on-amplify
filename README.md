@@ -137,7 +137,7 @@ The Basic plan is $0 a month. Its allowances are on the [Amplify pricing page](h
 
 **Overage is not available on Basic.** When you pass the CDN or data-transfer allowance the site stops serving until it resets; when you pass the backend's BCU-hours Amplify pauses the backend. CloudWatch Logs are billed separately by CloudWatch (free tier: 5 GB a month).
 
-Will a follower fit? A dashboard tab left open all month makes 86,400 sync calls, 8.6% of the million requests if each call counts. A year of readings is 105,120 rows, which took 17 MB in a local Postgres, under 1% of the 2 GB. Compute was not measured: the **Monitoring** page in the Amplify console shows requests, latency and data out for each environment, so look at it after a week.
+Will a follower fit? A dashboard tab left open all month makes 86,400 sync calls, 8.6% of the million requests if each call counts. A year of readings is 105,120 rows, which took 17 MB in a local Postgres, under 1% of the 2 GB. Compute was not measured: the **Monitoring** page in the Amplify console shows requests, latency and data out for each environment, so check it there.
 
 ## Keep your Dexcom account safe
 
