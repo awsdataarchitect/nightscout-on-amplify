@@ -1,8 +1,8 @@
-# Nightscout-compatible follower on AWS Amplify
+# Nightscout-style follower on AWS Amplify
 
-A private CGM follower site for Dexcom Share, built on the AWS Amplify (Amplify Gen 3) backend: Postgres, sign-in and a Data API. No EC2, no Docker, no MongoDB.
+A private CGM follower app for Dexcom Share, built on the new AWS Amplify: Postgres, sign-in, hosting and the Data API on one platform, at $0 a month on the Basic plan. No EC2 box, no Docker Compose, no MongoDB Atlas. The write-up with costs and measurements is on the [Waltsoft blog](https://waltsoft.net/blog/nightscout-follower-on-aws-amplify/).
 
-> This is a small Nightscout-compatible subset, not Nightscout. It is **not for medical decisions**. Dexcom Share is an unofficial API and Dexcom can change it.
+> This is a streamlined follower, not the complete Nightscout. It is **not for medical decisions**. Dexcom Share is an unofficial API and Dexcom can change it.
 
 ## What it does
 
@@ -126,7 +126,18 @@ It deletes the app's environments and deployments and every environment's databa
 
 ### Cost
 
-The Basic plan is $0 a month. Its allowances are on the [Amplify pricing page](https://aws.amazon.com/amplify/pricing/) and in "Pricing and spend limits" in the user guide: 5 vCPU-hours and 400 GB-hours of server compute, 1 million CDN requests, 100 GB of data transfer, 100 BCU-hours for each backend, and 2 GB-months of database storage (1 GB-month for each branch). **Overage is not available on Basic.** When you pass the CDN or data-transfer allowance the site stops serving until it resets; when you pass the backend's BCU-hours Amplify pauses the backend. CloudWatch Logs are billed separately by CloudWatch (free tier: 5 GB a month).
+The Basic plan is $0 a month. Its allowances are on the [Amplify pricing page](https://aws.amazon.com/amplify/pricing/) and in "Pricing and spend limits" in the user guide:
+
+- 25 apps, with 2 environments each
+- 2 backends per account (10 on Pro), each with its own Postgres database
+- 5 vCPU-hours and 400 GB-hours of server compute (builds count too)
+- 1 million CDN requests and 100 GB of data transfer
+- 100 BCU-hours for each backend
+- 2 GB-months of database storage for the account, 1 GB-month for each branch
+
+**Overage is not available on Basic.** When you pass the CDN or data-transfer allowance the site stops serving until it resets; when you pass the backend's BCU-hours Amplify pauses the backend. CloudWatch Logs are billed separately by CloudWatch (free tier: 5 GB a month).
+
+Will a follower fit? A dashboard tab left open all month makes 86,400 sync calls, 8.6% of the million requests if each call counts. A year of readings is 105,120 rows, which took 17 MB in a local Postgres, under 1% of the 2 GB. Compute was not measured: the **Monitoring** page in the Amplify console shows requests, latency and data out for each environment, so look at it after a week.
 
 ## Keep your Dexcom account safe
 
@@ -147,11 +158,13 @@ aws amplifygen3 db query "update public.bridge_state set locked_until = null whe
 ## Things to know before you rely on it
 
 - **Nothing runs while nobody is looking.** The app instance stops about five and a half minutes after the last request, and its timer stops with it. Every dashboard or API read starts a sync that fills the gap, but Dexcom Share returns at most 24 hours, so a longer period with nobody looking leaves a hole.
-- **The backend sleeps** after 5 minutes without traffic and the next request wakes it in seconds (measured once each: 1.6 s after 7 minutes, 5.0 s after about 17 hours, against 0.3 s warm). On the free Basic plan a backend that no branch has used for 7 days is paused instead, and a request does not wake a paused one (see "If something goes wrong").
-
+- **The backend sleeps** after 5 minutes without traffic and the next request wakes it in seconds (measured once each: 1.6 s after 7 minutes, 5.0 s after about 17 hours, against 0.3 s warm). The first page load of a sleeping app took about 1.3 s instead of 0.15 s. On the free Basic plan a backend that no branch has used for 7 days is paused instead, and a request does not wake a paused one (see "If something goes wrong").
+- **To avoid holes**, open the dashboard or poll the API at least once a day, or add a scheduled Lambda function on Amazon EventBridge Scheduler that calls the backend. This app does not use one, so it stays on the free Basic plan; Lambda and EventBridge Scheduler are billed separately.
 - **Variables.** The setup script stores `BRIDGE_PASSWORD` and `NS_API_SECRET` as secrets and the Dexcom user name and server as plain variables. Secrets are masked by `var list` and `var get`, but a plain variable's value is shown by both, so do not run them in a shared terminal or CI log. Set a new secret with `aws amplifygen3 var set NAME --secret`; without `--secret` the variable becomes plain.
 - **The public sync route** (`POST /api/bridge/sync`) answers with a status only and cannot make Dexcom calls faster than the limits above. It does cost one database round trip per call.
-- **No WebSockets.** A WebSocket upgrade request gets a 400 from CloudFront, and the user guide does not mention WebSockets. The dashboard polls every 30 s instead.
+- **No WebSockets, no `pg_cron`.** A WebSocket upgrade request gets a 400 from CloudFront, and the user guide does not mention WebSockets. The dashboard polls every 30 s instead. A migration that creates `pg_cron` fails with `permission denied to create extension`; the user guide lists the extensions you can use.
+- **`aws amplifygen3 migration list` can say nothing was applied.** After a deploy it printed `0 applied, 2 pending` although both migrations had run and the app reads and writes the tables. If you see this, check the tables, not the list.
+- **`aws amplifygen3 app get` shows no usage.** The console's Monitoring page does; from the command line there is no way to see how much of your Basic allowance you have used.
 - Browsers can read five status columns of `bridge_state` and never the Dexcom session id (`scripts/rls-check.mjs`, 15 checks).
 
 ## Tests
