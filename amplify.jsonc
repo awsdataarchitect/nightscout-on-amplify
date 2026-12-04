@@ -1,0 +1,21 @@
+{
+  "name": "nightscout-poc",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "pnpm install --frozen-lockfile",
+    "build": "pnpm dlx @aws-amplifygen3/adapter-nextjs@1.0.2",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    // Auth settings live in backend.auth (see "Auth configuration" in the Amplify user guide).
+    // A non-empty backend.auth replaces the platform default, so password sign-in is stated explicitly.
+    "auth": {
+      // Accounts are created by an operator (`aws amplifygen3 backend user create`, see scripts/add-user.mjs) and then added to the viewers
+      // allowlist. Nobody can sign themselves up: this app serves one person's glucose data.
+      "emailAndPassword": { "enabled": true, "disableSignUp": true }
+    }
+  }
+}

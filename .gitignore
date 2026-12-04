@@ -1,0 +1,14 @@
+.secrets/
+node_modules/
+.next/
+.amplify/
+.env
+.env.*
+!.env.example
+next-env.d.ts
+amplify.local.json
+schema/
+snapshots/
+test-results/
+*.log
+tsconfig.tsbuildinfo

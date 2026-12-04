@@ -1,0 +1,11 @@
+# Files that must never be uploaded to the cloud build (same syntax as .gitignore).
+.env
+.env.*
+.secrets/
+test-results/
+amplify.local.json
+schema/
+snapshots/
+scripts/
+test/
+*.log
