@@ -175,3 +175,7 @@ node scripts/store-check.mjs           # the real SQL against a LOCAL backend wi
 `app/api/` routes · `components/Dashboard.tsx` · `migrations/` schema and row level security · `scripts/` setup, users and checks.
 
 The Dexcom client is written from the documented behaviour of the Share web service as implemented by the MIT-licensed pydexcom. No code is copied from Nightscout's GPL-3.0 bridge.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
